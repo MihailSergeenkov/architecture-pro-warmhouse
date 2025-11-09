@@ -1,0 +1,34 @@
+@startuml Device_Manager_API_Component
+title Device Manager API Component Diagram
+
+!include ../C4/C4_Component.puml
+
+Container_Boundary(SmartHomeSystem, "Smart Home System") {
+  Container(DeviceManagerAPI, "DeviceManagerAPI", "Golang", "Бекенд пользовательского интерфейса")
+  Container(Database, "Database", "PostgreSQL", "Сохраняет данные по устройствам пользователя")
+  Container_Ext(rabbit, "RabbitMQ", "RabbitMQ", "События для устройств")
+  Container_Ext(telemetryAPI, "telemetryAPI", "Golang", "Уведомление пользователю")
+  Container_Ext(Person, "Person", "Golang", "Персональные данные")
+  Container_Ext(SensorAPI, "SensorAPI", "Golang", "Связь с старым монолитом")
+}
+
+Container(DeviceManagerAPI, "DeviceManagerAPI", "Golang") {
+  Component(DeviceTypeHandler, "DeviceTypeHandler", "Работа с типами устройств")
+  Component(DeviceHandler, "DeviceHandler", "Работа с устройствами")
+  Component(HouseHandler, "HouseHandler", "Работа с домами")
+  Component(UserHandler, "UserHandler", "Получение имени пользователя")
+  Component(ServiceLayer, "Service Layer", "Бизнес логика")
+  Component(StoreLayer, "Store Layer", "Уровень работы с хранилищем данных")
+}
+
+Rel(DeviceTypeHandler, ServiceLayer, "Выполнение бизнес логики")
+Rel(DeviceHandler, ServiceLayer, "Выполнение бизнес логики")
+Rel(UserHandler, ServiceLayer, "Выполнение бизнес логики")
+Rel(HouseHandler, ServiceLayer, "Выполнение бизнес логики")
+Rel(ServiceLayer, StoreLayer, "Чтение/запись")
+Rel(StoreLayer, Database, "Чтение/запись")
+Rel(ServiceLayer, rabbit, "Создание событий к устройствам")
+Rel(ServiceLayer, telemetryAPI, "Считывание телеметрии с устройств")
+Rel(ServiceLayer, Person, "Получение данных пользователя")
+Rel(ServiceLayer, SensorAPI, "Запросы к легаси датчикам отопления")
+@enduml

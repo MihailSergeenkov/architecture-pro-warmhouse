@@ -1,0 +1,101 @@
+@startuml ER
+title ER Diagram
+
+!include ../C4/C4_Component.puml
+
+class User {
+  +Integer cas_id
+}
+
+class CasUser {
+  +Integer id
+  +String email
+  +DateTime created_at
+}
+
+class Session {
+  +Integer id
+  +Integer user_id
+  +String code
+  +String ticket
+  +DateTime created_at
+  +DateTime expires_at
+}
+
+class House {
+  +Integer id
+  +String name
+  +Integer user_cas_id
+}
+
+class Device {
+  +Integer id
+  +String name
+  +String serial_number
+  +Integer house_id
+  +Integer type_id
+  +Boolean active
+}
+
+class DeviceType {
+  +Integer id
+  +String name
+  +Boolean legacy
+  +List<String> telemetry_types
+}
+
+class TelemetryData {
+  +String uuid
+  +Integer device_id
+  +String type
+  +Float value
+}
+
+class Template {
+  +Integer id
+  +String name
+  +String text
+  +List<String> params
+}
+
+class Delivery {
+  +String uuid
+  +Integer template_id
+  +Integer user_cas_id
+  +Integer external_id
+  +Map<String,String> params<param,value>
+}
+
+class PersonData {
+  +String uuid
+  +Integer user_cas_id
+  +String first_name
+  +String last_name
+  +String middle_name
+  +String email
+}
+
+class Sensor {
+  +Integer id
+  +String name
+  +String type
+  +String location
+  +Float value
+  +String unit
+  +String status
+  +DateTime last_updated
+  +DateTime created_at
+}
+
+Delivery "0..*" -- "1" Template
+Session "0..*" -- "1" CasUser
+User "1" -- "1" CasUser
+PersonData "1" -- "1" CasUser
+House "0..*" -- "1" User
+Device "0..*" -- "1" House
+Device "0..*" -- "1" DeviceType
+TelemetryData "0..*" -- "1" Device
+Sensor "1" -- "1" Device
+User "1" -- "0..*" Delivery
+
+@enduml

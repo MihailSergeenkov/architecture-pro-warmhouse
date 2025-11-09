@@ -1,0 +1,16 @@
+@startuml As_Is_Smart_Home_Context
+
+title As Is Smart Home Context Diagram
+
+!include ../C4/C4_Context.puml
+
+System(SmartHomeSystem, "Система Умный Дом", "Система управления отоплением")
+
+System_Boundary(home, "Дом клиента") {
+  Person(user, "Клиент", "Пользователь системы Умный Дом")
+  System_Ext(sensor, "Датчик клиента", "Через датчик можно считывать температуру и отключать/включать отопление")
+}
+
+Rel_Down(user, SmartHomeSystem, "Использует систему")
+Rel_Left(SmartHomeSystem, sensor, "Считывание температуры, отключение/включение отопления")
+@enduml 

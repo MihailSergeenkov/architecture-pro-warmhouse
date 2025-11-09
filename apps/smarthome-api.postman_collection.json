@@ -189,6 +189,30 @@
                 "description": "Update a sensor's value and status"
             },
             "response": []
+        },
+        {
+            "name": "Get a temperature by location",
+            "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                    "raw": "http://localhost:8080/api/v1/sensors/temperature/test",
+                    "protocol": "http",
+                    "host": [
+                        "localhost"
+                    ],
+                    "port": "8080",
+                    "path": [
+                        "api",
+                        "v1",
+                        "sensors",
+                        "temperature",
+                        "test"
+                    ]
+                },
+                "description": "Retrieve a temperature by location"
+            },
+            "response": []
         }
     ],
     "event": [
