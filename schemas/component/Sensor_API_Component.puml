@@ -1,0 +1,27 @@
+@startuml Sensor_API_Component
+title Sensor API Component Diagram
+
+!include ../C4/C4_Component.puml
+
+Container_Boundary(SmartHomeSystem, "Smart Home System") {
+  Container(SensorAPI, "SensorAPI", "Golang", "Работает с датчиками отопления (старый монолит)")
+  Container(Database, "Database", "PostgreSQL", "Сохраняет информацию по датчикам отопления")
+  Container(TemperatureAPI, "TemperatureAPI", "Golang", "API запроса температуры с датчика")
+}
+
+Container(SensorAPI, "SensorAPI", "Golang") {
+  Component(SensorHandler, "SensorHandler", "Работа с датчиками")
+  Component(ServiceLayer, "Service Layer", "Бизнес логика")
+  Component(StoreLayer, "Store Layer", "Уровень работы с хранилищем данных")
+}
+
+System_Ext(sensor, "User sensor", "Датчик отопления пользователя")
+
+Rel(SensorHandler, ServiceLayer, "Выполнение бизнес логики")
+Rel(ServiceLayer, StoreLayer, "Чтение/запись")
+Rel(StoreLayer, Database, "Чтение/запись")
+Rel(ServiceLayer, TemperatureAPI, "Запрос температуры")
+
+Rel(ServiceLayer, sensor, "Отключение/включение отопления")
+Rel(TemperatureAPI, sensor, "Запрос температуры")
+@enduml

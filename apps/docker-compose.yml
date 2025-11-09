@@ -1,26 +1,50 @@
 version: '3.8'
 
 services:
-  postgres:
+  smarthome-postgres:
     image: postgres:16-alpine
     container_name: smarthome-postgres
-  ## тут нужно добавить настройки
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: smarthome
+    volumes:
+      - ./smart_home/init.sql:/docker-entrypoint-initdb.d/seed.sql
+      - smarthome_postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - smarthome-network
 
   temperature-api:
-  ## тут нужно добавить приложение
+    build:
+        context: ./temperature_api
+        dockerfile: Dockerfile
+    container_name: temperature-api
+    ports:
+      - "8081:8081"
+    restart: unless-stopped
+    networks:
+      - smarthome-network
 
-  app:
+  smarthome-app:
     build:
       context: ./smart_home
       dockerfile: Dockerfile
     container_name: smarthome-app
     depends_on:
-      postgres:
+      smarthome-postgres:
         condition: service_healthy
       temperature-api:
         condition: service_started
     environment:
-      - DATABASE_URL=postgres://postgres:postgres@postgres:5432/smarthome
+      - DATABASE_URL=postgres://postgres:postgres@smarthome-postgres:5432/smarthome
       - TEMPERATURE_API_URL=http://temperature-api:8081
     ports:
       - "8080:8080"
@@ -28,8 +52,245 @@ services:
     networks:
       - smarthome-network
 
+  person-postgres:
+    image: postgres:16-alpine
+    container_name: person-postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: person
+    volumes:
+      - ./person/init.sql:/docker-entrypoint-initdb.d/seed.sql
+      - person_postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - smarthome-network
+  
+  person-app:
+    build:
+      context: ./person
+      dockerfile: Dockerfile
+    container_name: person-app
+    depends_on:
+      person-postgres:
+        condition: service_healthy
+    environment:
+      - DATABASE_URL=postgres://postgres:postgres@person-postgres:5432/person?sslmode=disable
+    ports:
+      - "8082:8082"
+    restart: unless-stopped
+    networks:
+      - smarthome-network
+
+  notification-postgres:
+    image: postgres:16-alpine
+    container_name: notification-postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: notification
+    volumes:
+      - ./notification/init.sql:/docker-entrypoint-initdb.d/seed.sql
+      - notification_postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5434:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - smarthome-network
+
+  notification-app:
+    build:
+      context: ./notification
+      dockerfile: Dockerfile
+    container_name: notification-app
+    depends_on:
+      notification-postgres:
+        condition: service_healthy
+    environment:
+      - DATABASE_URL=postgres://postgres:postgres@notification-postgres:5432/notification?sslmode=disable
+      - PERSON_SERVICE_URL=http://person-app:8082/api/v1
+      - EMAIL_PROVIDER_URL=http://email.com:8081
+    ports:
+      - "8083:8083"
+    restart: unless-stopped
+    networks:
+      - smarthome-network
+
+  cas-postgres:
+    image: postgres:16-alpine
+    container_name: cas-postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: cas
+    volumes:
+      - ./cas/init.sql:/docker-entrypoint-initdb.d/seed.sql
+      - cas_postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5435:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - smarthome-network
+
+  cas-app:
+    build:
+      context: ./cas
+      dockerfile: Dockerfile
+    container_name: cas-app
+    depends_on:
+      cas-postgres:
+        condition: service_healthy
+    environment:
+      - DATABASE_URL=postgres://postgres:postgres@cas-postgres:5432/cas?sslmode=disable
+      - PERSON_SERVICE_URL=http://person-app:8082/api/v1
+      - NOTIFICATION_SERVICE_URL=http://notification-app:8083/api/v1
+      - JWT_KEY=examplekey123456
+    ports:
+      - "8084:8084"
+    restart: unless-stopped
+    networks:
+      - smarthome-network
+
+  telemetry-postgres:
+    image: postgres:16-alpine
+    container_name: telemetry-postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: telemetry
+    volumes:
+      - ./telemetry/init.sql:/docker-entrypoint-initdb.d/seed.sql
+      - telemetry_postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5436:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - smarthome-network
+  
+  telemetry-app:
+    build:
+      context: ./telemetry
+      dockerfile: Dockerfile
+    container_name: telemetry-app
+    depends_on:
+      telemetry-postgres:
+        condition: service_healthy
+    environment:
+      - DATABASE_URL=postgres://postgres:postgres@telemetry-postgres:5432/telemetry?sslmode=disable
+    ports:
+      - "8085:8085"
+    restart: unless-stopped
+    networks:
+      - smarthome-network
+
+  device-manager-postgres:
+    image: postgres:16-alpine
+    container_name: device-manager-postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: device_manager
+    volumes:
+      - ./device_manager/init.sql:/docker-entrypoint-initdb.d/seed.sql
+      - device_manager_postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5437:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - smarthome-network
+
+  device-manager-app:
+    build:
+      context: ./device_manager
+      dockerfile: Dockerfile
+    container_name: device-manager-app
+    depends_on:
+      device-manager-postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_started
+    environment:
+      - DATABASE_URL=postgres://postgres:postgres@device-manager-postgres:5432/device_manager?sslmode=disable
+      - RABBITMQ_URI=amqp://guest:guest@rabbitmq:5672/
+      - RABBITMQ_EXCHANGE=telemetry.topic
+      - PERSON_SERVICE_URL=http://person-app:8082/api/v1
+      - SENSORS_API_URL=http://smarthome-app:8080/api/v1
+      - TELEMETRY_SERVICE_URL=http://telemetry-app:8085/api/v1
+      - CAS_AUTH_URL=https://ya.ru
+      - JWT_KEY=examplekey123456
+    ports:
+      - "8086:8086"
+    restart: unless-stopped
+    networks:
+      - smarthome-network
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    volumes:
+      - rabbitmq:/var/lib/rabbitmq
+    networks:
+      - smarthome-network
+
+  device-handler-app:
+    build:
+      context: ./device_handler
+      dockerfile: Dockerfile
+    container_name: device-handler-app
+    depends_on:
+      rabbitmq:
+        condition: service_started
+    environment:
+      - RABBITMQ_URI=amqp://guest:guest@rabbitmq:5672/
+      - RABBITMQ_EXCHANGE=telemetry.topic
+      - TELEMETRY_SERVICE_URL=http://telemetry-app:8085/api/v1
+    ports:
+      - "8087:8087"
+    restart: unless-stopped
+    networks:
+      - smarthome-network
+
 volumes:
-  postgres_data:
+  smarthome_postgres_data:
+  person_postgres_data:
+  notification_postgres_data:
+  cas_postgres_data:
+  telemetry_postgres_data:
+  device_manager_postgres_data:
+  rabbitmq:
 
 networks:
   smarthome-network:

@@ -1,0 +1,23 @@
+@startuml Device_Handler_Component
+title Device Handler Component Diagram
+
+!include ../C4/C4_Component.puml
+
+Container_Boundary(SmartHomeSystem, "Smart Home System") {
+  Container(DeviceHandler, "DeviceHandler", "Golang", "Обработку событий от RabbitMQ и делает запрос к устройствам, сохраняет ответ в сервис телеметрии")
+  Container_Ext(rabbit, "RabbitMQ", "RabbitMQ", "События для устройств")
+  Container_Ext(telemetryAPI, "telemetryAPI", "Golang", "Уведомление пользователю")
+}
+
+Container(DeviceHandler, "DeviceHandler", "Golang") {
+  Component(MassageHandler, "MassageHandler", "Обработчик событий")
+  Component(ServiceLayer, "Service Layer", "Бизнес логика")
+}
+
+System_Ext(device, "User device", "Устройство пользователя")
+
+Rel(rabbit, MassageHandler, "Чтение событий")
+Rel(MassageHandler, ServiceLayer, "Выполнение бизнес логики")
+Rel(ServiceLayer, telemetryAPI, "Сохранение данных с устройства")
+Rel(ServiceLayer, device, "Запрос данных")
+@enduml

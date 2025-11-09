@@ -1,0 +1,309 @@
+openapi: 3.0.3
+info:
+  title: DeviceManagerAPI
+  version: '1.0'
+servers:
+  - url: http://devicemanager.local/api/v1/
+paths:
+  /users/me:
+    get:
+      summary: Получить информацию о пользователе
+      responses:
+        '200':
+          description: Успешный ответ (пользователь авторизован)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserProfile'
+              examples:
+                example-200:
+                  summary: Пример успешного ответа
+                  value:
+                    cas_id: 456
+                    last_name: Ivanov
+                    first_name: Ivan
+                    middle_name: Ivanovich
+                    email: ivanov@example.com
+        '302':
+          description: Пользователь не залогинен, редирект на сервис единой авторизации
+          headers:
+            Location:
+              description: URL сервиса авторизации
+              schema:
+                type: string
+              example: http://cas.local/user/auth
+  /houses:
+    post:
+      summary: Создать дом
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HouseCreateRequest'
+            examples:
+              example-post-house:
+                summary: Пример запроса на создание дома
+                value:
+                  name: "Дом на улице Ленина"
+      responses:
+        '201':
+          description: Дом создан
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HouseResponse'
+              examples:
+                example-created-house:
+                  summary: Пример ответа с созданным домом
+                  value:
+                    id: 123
+                    name: "Дом на улице Ленина"
+                    user_cas_id: 456
+    get:
+      summary: Получить список домов пользователя
+      responses:
+        '200':
+          description: Список домов
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/HouseResponse'
+              examples:
+                example-houses-list:
+                  summary: Пример списка домов
+                  value:
+                    - id: 123
+                      name: "Дом на улице Ленина"
+                      user_cas_id: 456
+                    - id: 124
+                      name: "Коттедж в Сочи"
+                      user_cas_id: 456
+  /device_types:
+    post:
+      summary: Создать тип устройства
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeviceTypeCreateRequest'
+            examples:
+              example-create-device-type:
+                summary: Пример запроса на создание типа устройства
+                value:
+                  name: "Умный термостат"
+                  legacy: true
+                  telemetry_types:
+                    - temperature
+                    - humidity
+      responses:
+        '201':
+          description: Тип устройства создан
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeviceTypeResponse'
+              examples:
+                example-device-type-response:
+                  summary: Пример ответа с типом устройства
+                  value:
+                    id: 42
+                    name: "Умный термостат"
+                    legacy: true
+                    telemetry_types:
+                      - temperature
+                      - humidity
+  /devices:
+    post:
+      summary: Создать устройство
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeviceCreateRequest'
+            examples:
+              example-create-device:
+                summary: Пример запроса на создание устройства
+                value:
+                  name: "Термостат в гостиной"
+                  serial_number: "13456"
+                  house_id: 123
+                  type_id: 42
+      responses:
+        '201':
+          description: Устройство создано
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeviceResponse'
+              examples:
+                example-device-response:
+                  summary: Пример ответа с устройством
+                  value:
+                    id: 987
+                    name: "Термостат в гостиной"
+                    serial_number: "13456"
+                    house_id: 123
+                    type_id: 42
+                    active: true
+    get:
+      summary: Получить список устройств пользователя
+      responses:
+        '200':
+          description: Список устройств
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DeviceResponse'
+              examples:
+                example-devices-list:
+                  summary: Пример списка устройств пользователя
+                  value:
+                    - id: 987
+                      name: "Термостат в гостиной"
+                      serial_number: "13456"
+                      house_id: 123
+                      type_id: 42
+                      active: true
+                    - id: 988
+                      name: "Датчик движения"
+                      serial_number: "SN987654321"
+                      house_id: 124
+                      type_id: 43
+                      active: false
+  /devices/{device_id}/action:
+    post:
+      summary: Передача действия устройству
+      parameters:
+        - in: path
+          name: device_id
+          schema:
+            type: integer
+          required: true
+          description: ID устройства
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeviceActionRequest'
+            examples:
+              example-device-action:
+                summary: Пример запроса действия
+                value:
+                  action: "open"
+                  value: 1.0
+      responses:
+        '202':
+          description: Действие принято
+          content:
+            application/json:
+              examples:
+                example-action-response:
+                  summary: Пример успешного ответа
+                  value:
+                    status: success
+
+components:
+  schemas:
+    UserProfile:
+      type: object
+      properties:
+        cas_id:
+          type: integer
+        last_name:
+          type: string
+        first_name:
+          type: string
+        middle_name:
+          type: string
+        email:
+          type: string
+    HouseCreateRequest:
+      type: object
+      required:
+        - name
+      properties:
+        name:
+          type: string
+    HouseResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        user_cas_id:
+          type: integer
+    DeviceTypeCreateRequest:
+      type: object
+      required:
+        - name
+        - telemetry_types
+        - legacy
+      properties:
+        name:
+          type: string
+        legacy:
+          type: boolean
+        telemetry_types:
+          type: array
+          items:
+            type: string
+    DeviceTypeResponse:
+      allOf:
+        - $ref: '#/components/schemas/DeviceTypeCreateRequest'
+        - type: object
+          properties:
+            id:
+              type: integer
+    DeviceCreateRequest:
+      type: object
+      required:
+        - name
+        - serial_number
+        - house_id
+        - type_id
+      properties:
+        name:
+          type: string
+        serial_number:
+          type: string
+        house_id:
+          type: integer
+        type_id:
+          type: integer
+    DeviceResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        serial_number:
+          type: string
+        house_id:
+          type: integer
+        type_id:
+          type: integer
+        active:
+          type: boolean
+    DeviceActionRequest:
+      type: object
+      required:
+        - action
+        - value
+      properties:
+        action:
+          type: string
+          description: Название действия (например, "enable", "open", "temperature", "humidity")
+        value:
+          type: number
+          format: float
+          description: 1.0, 0.0, 24.5, 67.4

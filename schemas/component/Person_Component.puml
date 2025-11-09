@@ -1,0 +1,20 @@
+@startuml Person_Component
+title Person Component Diagram
+
+!include ../C4/C4_Component.puml
+
+Container_Boundary(SmartHomeSystem, "Smart Home System") {
+  Container(Person, "Person", "Golang", "Хранение персональных данных пользователя")
+  Container(Database, "Database", "PostgreSQL", "Сохраняет данные пользоваля")
+}
+
+Container(Person, "Person", "Golang") {
+  Component(DataHandler, "DataHandler", "Работа с ПДн")
+  Component(ServiceLayer, "Service Layer", "Бизнес логика")
+  Component(StoreLayer, "Store Layer", "Уровень работы с хранилищем данных")
+}
+
+Rel(DataHandler, ServiceLayer, "Выполнение бизнес логики")
+Rel(ServiceLayer, StoreLayer, "Чтение/запись")
+Rel(StoreLayer, Database, "Чтение/запись")
+@enduml

@@ -1,0 +1,20 @@
+@startuml Telemetry_Component
+title Telemetry Component Diagram
+
+!include ../C4/C4_Component.puml
+
+Container_Boundary(SmartHomeSystem, "Smart Home System") {
+  Container(Telemetry, "Telemetry", "Golang", "API телеметрии устройств")
+  Container(Database, "Database", "PostgreSQL", "Сохраняет данные от устройств")
+}
+
+Container(Telemetry, "Telemetry", "Golang") {
+  Component(DataHandler, "DataHandler", "Работа с данными от устройств")
+  Component(ServiceLayer, "Service Layer", "Бизнес логика")
+  Component(StoreLayer, "Store Layer", "Уровень работы с хранилищем данных")
+}
+
+Rel(DataHandler, ServiceLayer, "Выполнение бизнес логики")
+Rel(ServiceLayer, StoreLayer, "Чтение/запись")
+Rel(StoreLayer, Database, "Чтение/запись")
+@enduml

@@ -1,0 +1,27 @@
+@startuml Notification_Component
+title Notification Component Diagram
+
+!include ../C4/C4_Component.puml
+
+Container_Boundary(SmartHomeSystem, "Smart Home System") {
+  Container(Notification, "Notification", "Golang", "Выполняет уведомления пользователям")
+  Container(Database, "Database", "PostgreSQL", "Сохраняет шаблоны и уведомления")
+  Container_Ext(Person, "Person", "Golang", "Персональные данные")
+}
+
+Container(Notification, "Notification", "Golang") {
+  Component(TemplateHandler, "TemplateHandler", "Работа с шаблонами уведомлений")
+  Component(DeliveryrHandler, "DeliveryrHandler", "Работа с уведомлениями")
+  Component(ServiceLayer, "Service Layer", "Бизнес логика")
+  Component(StoreLayer, "Store Layer", "Уровень работы с хранилищем данных")
+}
+
+System_Ext(emailProvider, "Email Provider", "Провайдер услуг работы с email")
+
+Rel(TemplateHandler, ServiceLayer, "Выполнение бизнес логики")
+Rel(DeliveryrHandler, ServiceLayer, "Выполнение бизнес логики")
+Rel(ServiceLayer, StoreLayer, "Чтение/запись")
+Rel(StoreLayer, Database, "Чтение/запись")
+Rel(ServiceLayer, Person, "Получить ПДн")
+Rel(ServiceLayer, emailProvider, "Отправить email")
+@enduml

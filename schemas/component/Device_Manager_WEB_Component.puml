@@ -1,0 +1,21 @@
+@startuml Device_Manager_WEB_Component
+title Device Manager WEB Component Diagram
+
+!include ../C4/C4_Component.puml
+
+Container_Boundary(SmartHomeSystem, "Smart Home System") {
+  Container(deviceManagerWEB, "Web управления устройствами", "React", "UI для работы с системой")
+  Container_Ext(deviceManagerAPI, "deviceManagerAPI", "Golang", "Backend по работе с устройствами")
+  Container_Ext(videoStreamingService, "videoStreamingService", "Golang", "Трансляция видео с камер")
+  Container_Ext(CAS, "CAS", "Golang", "Авторизация пользователя")
+}
+
+Container(deviceManagerWEB, "Web управления устройствами", "React") {
+  Component(CasWidget, "CasWidget", "Виджет авторизации пользователя")
+  Component(ServiceLayer, "Service Layer", "Business logic")
+}
+
+Rel(CasWidget, CAS, "Calls business logic")
+Rel(ServiceLayer, videoStreamingService, "Reads/Writes data")
+Rel(ServiceLayer, deviceManagerAPI, "Reads/Writes user data")
+@enduml

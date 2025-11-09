@@ -1,0 +1,70 @@
+@startuml To_Be_Smart_Home_Container
+
+title To Be Smart Home Container Diagram
+
+!include ../C4/C4_Context.puml
+!include ../C4/C4_Container.puml
+
+System_Boundary(home, "Дом клиента") {
+  Person(user, "Клиент", "Пользователь системы Умный Дом")
+  System_Ext(sensor, "Датчик клиента", "Через датчик можно считывать температуру и отключать/включать отопление")
+  System_Ext(device, "Устройство клиента", "Различные устройства клиента")
+}
+
+System_Boundary(SmartHomeSystem, "Система Умный Дом") {
+  Container(sensorAPI, "API Sensor", "Часть монолитного приложения")
+  Container(temperatureAPI, "API Temperature", "Часть монолитного приложения")
+  ContainerDb(sensorDb, "БД датчиков отопления")
+
+  Container(deviceManagerWEB, "WEB управлением устройствами")
+  Container(deviceManagerAPI, "API управлением устройствами")
+  Container(videoStreamingService, "Сервис трансляции видео с камер")
+  Container(CAS, "Сервис единой авторизации")
+  Container(notificationAPI, "API сервиса уведомлений")
+  Container(personAPI, "API данных ПДн")
+  Container(telemetryAPI, "API телеметрии устройств")
+
+  ContainerDb(telemetryDb, "БД телеметрии устройств")
+  ContainerDb(deviceManagerDb, "БД управления устройствами")
+  ContainerDb(casDb, "БД сервиса авторизации")
+  ContainerDb(personDb, "БД данных ПДн")
+  ContainerDb(notificationDb, "БД сервиса уведомлений")
+
+  Container(deviceHandler, "Обработчик запросов к устройствам")
+  ContainerQueue(rabbit, "RabbitMQ")
+}
+
+System_Ext(emailProvider, "Email Provider", "Провайдер услуг работы с email")
+
+Rel(user, deviceManagerWEB, "Использует систему")
+Rel(temperatureAPI, sensor, "Считывание температуры")
+Rel(sensorAPI, sensor, "Отключение/включение отопления")
+Rel(sensorAPI, temperatureAPI, "Запрос температуры")
+Rel(sensorAPI, sensorDb, "Чтение/запись")
+Rel(user, sensorAPI, "Использует legacy систему")
+
+Rel(deviceManagerWEB, deviceManagerAPI, "Бекенд пользовательского интерфейса")
+Rel(deviceManagerWEB, videoStreamingService, "Трансляция видео с камер")
+Rel(deviceManagerWEB, CAS, "Авторизация пользователя")
+
+Rel(deviceManagerAPI, personAPI, "Получение ПДн")
+Rel(deviceManagerAPI, sensorAPI, "Поддержка монолитного приложения")
+Rel(deviceManagerAPI, telemetryAPI, "Получение данных телметрии")
+Rel(deviceManagerAPI, rabbit, "Асинхронные запросы к утройствам")
+Rel(deviceManagerAPI, deviceManagerDb, "Чтение/запись")
+
+Rel(telemetryAPI, telemetryDb, "Чтение/запись")
+
+Rel(rabbit, deviceHandler, "Вычитывание запросов к устройствам")
+Rel(deviceHandler, telemetryAPI, "Сохранение ответов от устройств")
+Rel(deviceHandler, device, "Запрос данных с утройства")
+
+Rel(notificationAPI, emailProvider, "Отправка email")
+Rel(notificationAPI, personAPI, "Получение ПДн")
+Rel(notificationAPI, notificationDb, "Чтение/запись")
+
+Rel(CAS, notificationAPI, "Запрос на отправку email")
+Rel(CAS, casDb, "Чтение/запись")
+
+Rel(personAPI, personDb, "Чтение/запись")
+@enduml 

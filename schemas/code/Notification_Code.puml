@@ -1,0 +1,24 @@
+@startuml Notification_Code
+title Notification Code Diagram
+
+!include ../C4/C4_Component.puml
+
+class Template {
+  +Integer id
+  +String name
+  +String text
+  +List<String> params
+  +void create()
+}
+
+class Delivery {
+  +String uuid
+  +Integer template_id
+  +Integer user_cas_id
+  +Map<String,String> params<param,value>
+  +void create()
+}
+
+Delivery "1" --> "0..*" Template
+
+@enduml
